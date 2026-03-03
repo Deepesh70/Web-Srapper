@@ -95,6 +95,12 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Comma-separated HTML tags to extract (e.g. p,h1,h2,li)",
     )
+    parser.add_argument(
+        "--proxy",
+        type=str,
+        default=None,
+        help="HTTP proxy URL to use for requests (e.g. http://127.0.0.1:8080)",
+    )
     return parser
 
 

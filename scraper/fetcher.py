@@ -6,12 +6,13 @@ import time
 import requests
 from rich.console import Console
 
-from config import DEFAULT_HEADERS, REQUEST_TIMEOUT, MAX_RETRIES
+# from config import DEFAULT_HEADERS, REQUEST_TIMEOUT, MAX_RETRIES
+from config import DEFAULT_HEADERS, REQUEST_TIMEOUT, MAX_RETRIES, HTTP_PROXY, HTTPS_PROXY
 
 console = Console()
 
 
-def fetch_page(url: str, headers: dict | None = None, timeout: int | None = None) -> requests.Response:
+def fetch_page(url: str, headers: dict | None = None, timeout: int | None = None, proxies: dict | None = None) -> requests.Response:
     """
     Fetch a web page with automatic retries and error handling.
 
@@ -19,7 +20,7 @@ def fetch_page(url: str, headers: dict | None = None, timeout: int | None = None
         url: The URL to fetch.
         headers: Optional custom headers (merged with defaults).
         timeout: Optional timeout override.
-
+        proxies: Optional proxy dict {"http": "...", "https": "..."}.
     Returns:
         requests.Response object.
 
@@ -31,10 +32,22 @@ def fetch_page(url: str, headers: dict | None = None, timeout: int | None = None
 
     last_exception = None
 
+     # Setup proxies
+    req_proxies = proxies or {}
+    if not req_proxies and (HTTP_PROXY or HTTPS_PROXY):
+        req_proxies = {
+            "http": HTTP_PROXY,
+            "https": HTTPS_PROXY or HTTP_PROXY
+        }
+
     for attempt in range(1, MAX_RETRIES + 1):
         try:
-            console.print(f"  [dim]Attempt {attempt}/{MAX_RETRIES} — GET {url}[/dim]")
-            response = requests.get(url, headers=merged_headers, timeout=_timeout)
+            if req_proxies:
+                console.print(f"  [dim]Attempt {attempt}/{MAX_RETRIES} — GET {url} via Proxy[/dim]")
+            else:
+                console.print(f"  [dim]Attempt {attempt}/{MAX_RETRIES} — GET {url}[/dim]")
+                
+            response = requests.get(url, headers=merged_headers, timeout=_timeout, proxies=req_proxies)
             response.raise_for_status()
 
             # Detect encoding if not set
